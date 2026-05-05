@@ -225,3 +225,30 @@ export interface FlightSummary {
   hasIncidents: boolean
   incidentCount: number
 }
+
+export interface ConflictInfo {
+  id: string
+  type: ConflictType
+  severity: ConflictSeverity
+  status: ConflictStatus
+  primaryDrone: string
+  secondaryDrone?: string
+  obstacleId?: string
+  zoneId?: string
+  estimatedTimeToConflict: number
+  distanceAtClosestPoint: number
+  closestPointPosition: LatLngAlt
+  primaryVelocity: Vector3D
+  secondaryVelocity?: Vector3D
+  resolutionAction?: ResolutionActionInfo
+  detectedAt: number
+}
+
+export interface ResolutionActionInfo {
+  type: ResolutionType
+  targetAltitude?: number
+  targetHeading?: number
+  targetSpeed?: number
+  isEmergency: boolean
+  executionTime?: number
+}

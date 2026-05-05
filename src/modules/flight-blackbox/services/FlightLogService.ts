@@ -2,7 +2,23 @@ import { v4 as uuidv4 } from 'uuid'
 import { IDBPDatabase, IDBPTransaction } from 'idb'
 import { dbManager } from '../database/DatabaseManager'
 import { FlightBlackboxDBSchema } from '../database/schema'
-import { FlightLogEntry, FlightSummary, FlightPhase, DroneStatus } from '@/types'
+import { FlightLogEntry, FlightSummary, FlightPhase, DroneStatus, FlightPlanStatus } from '@/types'
+
+function convertDroneStatusToFlightPlanStatus(status: DroneStatus): FlightPlanStatus {
+  switch (status) {
+    case DroneStatus.CRUISING:
+    case DroneStatus.TAKEOFF:
+    case DroneStatus.LANDING:
+    case DroneStatus.HOVERING:
+      return FlightPlanStatus.ACTIVE
+    case DroneStatus.EMERGENCY:
+      return FlightPlanStatus.ABORTED
+    case DroneStatus.IDLE:
+    case DroneStatus.OFFLINE:
+    default:
+      return FlightPlanStatus.COMPLETED
+  }
+}
 
 export interface FlightLogQueryOptions {
   droneId?: string
@@ -309,7 +325,7 @@ export class FlightLogService {
       batteryStart: firstLog.batteryLevel,
       batteryEnd: lastLog.batteryLevel,
       batteryUsed: firstLog.batteryLevel - lastLog.batteryLevel,
-      status: lastLog.status,
+      status: convertDroneStatusToFlightPlanStatus(lastLog.status),
       priority: 1,
       hasIncidents: incidentCount > 0,
       incidentCount,

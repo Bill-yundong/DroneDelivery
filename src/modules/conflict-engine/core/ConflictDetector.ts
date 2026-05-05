@@ -6,17 +6,40 @@ import {
   DroneStateSnapshot,
   PredictedPath,
   PredictedPosition,
-  ConflictType,
-  ConflictSeverity,
-  ConflictStatus,
   ResolutionActionInfo,
   DEFAULT_ENGINE_CONFIG,
 } from '../types/messages'
-import { Vector3D, LatLngAlt, AirspaceZone, NoFlyZone, GeometryType, ResolutionType } from '@/types'
+import {
+  Vector3D,
+  LatLngAlt,
+  AirspaceZone,
+  NoFlyZone,
+  GeometryType,
+  ResolutionType,
+  ConflictType,
+  ConflictSeverity,
+  ConflictStatus,
+  RestrictionSeverity,
+} from '@/types'
 
 interface DroneTrack {
   snapshot: DroneStateSnapshot
   predictedPath?: PredictedPath
+}
+
+function convertRestrictionSeverity(severity: RestrictionSeverity): ConflictSeverity {
+  switch (severity) {
+    case RestrictionSeverity.CRITICAL:
+      return ConflictSeverity.IMMEDIATE
+    case RestrictionSeverity.HIGH:
+      return ConflictSeverity.HIGH
+    case RestrictionSeverity.MEDIUM:
+      return ConflictSeverity.MEDIUM
+    case RestrictionSeverity.LOW:
+      return ConflictSeverity.LOW
+    default:
+      return ConflictSeverity.MEDIUM
+  }
 }
 
 export class ConflictDetector {
@@ -270,7 +293,7 @@ export class ConflictDetector {
       return {
         id: uuidv4(),
         type: ConflictType.DRONE_NO_FLY_ZONE,
-        severity: zone.severity,
+        severity: convertRestrictionSeverity(zone.severity),
         status: ConflictStatus.DETECTED,
         estimatedTimeToConflict: 0,
         distanceAtClosestPoint: 0,

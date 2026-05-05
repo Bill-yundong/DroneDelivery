@@ -2,13 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Trajectory3DRenderer } from '@/modules/3d-renderer'
-import { CoordinateConverter } from '@/modules/3d-renderer/utils/coordinateConverter'
 import { TrajectoryPoint } from '@/modules/3d-renderer/renderers/TrajectoryRenderer'
 import {
   Drone,
   DroneState,
-  AirspaceZone,
-  NoFlyZone,
   DroneStatus,
 } from '@/types'
 
@@ -123,88 +120,6 @@ const mockTrajectories: Record<string, TrajectoryPoint[]> = {
   ],
 }
 
-const mockAirspaceZones: AirspaceZone[] = [
-  {
-    id: 'zone-delivery-a1',
-    name: '配送走廊 A1',
-    type: 'delivery',
-    geometry: {
-      type: 'corridor',
-      centerLine: [
-        { lat: 39.903, lng: 116.406 },
-        { lat: 39.907, lng: 116.412 },
-      ],
-      width: 200,
-      minAltitude: 50,
-      maxAltitude: 150,
-    },
-    active: true,
-    priority: 1,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 3600000,
-  },
-  {
-    id: 'zone-delivery-b1',
-    name: '配送走廊 B1',
-    type: 'delivery',
-    geometry: {
-      type: 'corridor',
-      centerLine: [
-        { lat: 39.905, lng: 116.405 },
-        { lat: 39.902, lng: 116.404 },
-      ],
-      width: 200,
-      minAltitude: 50,
-      maxAltitude: 150,
-    },
-    active: true,
-    priority: 1,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 3600000,
-  },
-]
-
-const mockNoFlyZones: NoFlyZone[] = [
-  {
-    id: 'no-fly-airport',
-    name: '机场保护区',
-    reason: 'airport',
-    geometry: {
-      type: 'circle',
-      center: { lat: 39.908, lng: 116.415 },
-      radius: 1000,
-      minAltitude: 0,
-      maxAltitude: 500,
-    },
-    active: true,
-    startTime: Date.now() - 86400000,
-    endTime: undefined,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 3600000,
-  },
-  {
-    id: 'no-fly-stadium',
-    name: '体育馆临时禁飞',
-    reason: 'temporary',
-    geometry: {
-      type: 'polygon',
-      coordinates: [
-        { lat: 39.901, lng: 116.403 },
-        { lat: 39.901, lng: 116.405 },
-        { lat: 39.903, lng: 116.405 },
-        { lat: 39.903, lng: 116.403 },
-      ],
-      minAltitude: 0,
-      maxAltitude: 200,
-    },
-    active: true,
-    startTime: Date.now() - 7200000,
-    endTime: Date.now() + 7200000,
-    createdAt: Date.now() - 86400000,
-    updatedAt: Date.now() - 3600000,
-  },
-]
-
 export default function ThreeDScene() {
   const containerRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<Trajectory3DRenderer | null>(null)
@@ -221,18 +136,13 @@ export default function ThreeDScene() {
     if (!containerRef.current) return
 
     try {
-      const coordinateConverter = new CoordinateConverter({
-        centerLatitude: centerLatLng.lat,
-        centerLongitude: centerLatLng.lng,
-        scale: 50000,
-      })
-
       const renderer = new Trajectory3DRenderer({
         container: containerRef.current,
-        coordinateConverter,
+        referencePoint: centerLatLng,
+        scale: 0.05,
         showGrid: true,
         showAxes: true,
-        enableControls: true,
+        antialias: true,
       })
 
       rendererRef.current = renderer
@@ -250,14 +160,6 @@ export default function ThreeDScene() {
         if (trajectory && trajectory.length > 1) {
           renderer.addTrajectory(drone.id, trajectory)
         }
-      })
-
-      mockAirspaceZones.forEach((zone) => {
-        renderer.addAirspaceZone(zone)
-      })
-
-      mockNoFlyZones.forEach((zone) => {
-        renderer.addNoFlyZone(zone)
       })
 
       let lastTime = performance.now()

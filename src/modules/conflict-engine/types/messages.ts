@@ -108,6 +108,7 @@ export interface ResolutionActionInfo {
   targetHeading?: number
   targetSpeed?: number
   isEmergency: boolean
+  executionTime?: number
 }
 
 export interface DroneStateSnapshot {

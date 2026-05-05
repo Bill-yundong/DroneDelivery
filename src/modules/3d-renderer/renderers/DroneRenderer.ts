@@ -68,7 +68,9 @@ export class DroneRenderer {
     }
     
     this.createStatusIndicator()
-    this.updatePosition(drone.currentState)
+    if (drone.currentState) {
+      this.updatePosition(drone.currentState)
+    }
   }
 
   private createDroneBody(): THREE.Mesh {
@@ -151,7 +153,8 @@ export class DroneRenderer {
   }
 
   private createBoundingSphere(): void {
-    const radius = this.drone.capability.obstacleAvoidanceRadius * this.coordinateConverter.getScale()
+    const defaultRadius = 50
+    const radius = (this.drone.capability?.obstacleAvoidanceRadius || defaultRadius) * this.coordinateConverter.getScale()
     const geometry = new THREE.SphereGeometry(radius, 16, 16)
     const material = new THREE.MeshBasicMaterial({
       color: 0x27ae60,

@@ -1,5 +1,6 @@
 export * from './types/plugins'
-export { PluginManager, PluginManagerConfig } from './core/PluginManager'
+export { PluginManager } from './core/PluginManager'
+export type { PluginManagerConfig } from './core/PluginManager'
 export {
   PluginProvider,
   usePluginManager,

@@ -1,4 +1,3 @@
-import { DBSchema } from 'idb'
 import { 
   FlightLogEntry, 
   FlightSummary, 
@@ -6,7 +5,7 @@ import {
   ConflictDetection
 } from '@/types'
 
-export interface FlightBlackboxDBSchema extends DBSchema {
+export interface FlightBlackboxDBSchema {
   flightLogs: {
     key: string
     value: FlightLogEntry
@@ -101,9 +100,15 @@ export const OBJECT_STORES = {
   SYNC_METADATA: 'syncMetadata',
   CONFLICT_HISTORY: 'conflictHistory',
   DATA_CACHE: 'dataCache',
-} as const
+}
 
-export const INDEXES = {
+export const INDEXES: {
+  flightLogs: Record<string, string | string[]>
+  flightSummaries: Record<string, string | string[]>
+  syncMetadata: Record<string, string | string[]>
+  conflictHistory: Record<string, string | string[]>
+  dataCache: Record<string, string | string[]>
+} = {
   flightLogs: {
     'by-droneId': 'droneId',
     'by-timestamp': 'timestamp',
@@ -132,4 +137,4 @@ export const INDEXES = {
     'by-expiry': 'expiresAt',
     'by-type': 'type',
   },
-} as const
+}

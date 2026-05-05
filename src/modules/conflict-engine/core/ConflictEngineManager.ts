@@ -47,8 +47,10 @@ export class ConflictEngineManager {
       const WorkerClass = require('../workers/conflictDetector.worker.ts').default
       this.worker = new WorkerClass()
       
-      this.worker.onmessage = this.handleWorkerMessage.bind(this)
-      this.worker.onerror = this.handleWorkerError.bind(this)
+      if (this.worker) {
+        this.worker.onmessage = this.handleWorkerMessage.bind(this)
+        this.worker.onerror = this.handleWorkerError.bind(this)
+      }
       
       const payload: InitPayload = { config: this.config }
       await this.sendMessage(WorkerMessageType.INIT, payload)
@@ -73,7 +75,7 @@ export class ConflictEngineManager {
       state,
     }
     
-    return this.sendMessage(WorkerMessageType.UPDATE_DRONE, payload)
+    return this.sendMessage(WorkerMessageType.UPDATE_DRONE, payload).then(() => {})
   }
 
   public updateDrones(states: DroneStateSnapshot[]): Promise<void[]> {
@@ -94,7 +96,7 @@ export class ConflictEngineManager {
     
     const payload: AddAirspaceZonePayload = { zone }
     
-    return this.sendMessage(WorkerMessageType.ADD_AIRSPACE_ZONE, payload)
+    return this.sendMessage(WorkerMessageType.ADD_AIRSPACE_ZONE, payload).then(() => {})
   }
 
   public removeAirspaceZone(zoneId: string): Promise<boolean> {
@@ -111,7 +113,7 @@ export class ConflictEngineManager {
     
     const payload: AddNoFlyZonePayload = { zone }
     
-    return this.sendMessage(WorkerMessageType.ADD_NO_FLY_ZONE, payload)
+    return this.sendMessage(WorkerMessageType.ADD_NO_FLY_ZONE, payload).then(() => {})
   }
 
   public removeNoFlyZone(zoneId: string): Promise<boolean> {

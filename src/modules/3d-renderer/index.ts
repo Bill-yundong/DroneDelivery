@@ -1,10 +1,11 @@
 export { CoordinateConverter } from './utils/coordinateConverter'
-export { SceneManager, SceneManagerConfig } from './core/SceneManager'
-export { Trajectory3DRenderer, RendererConfig, RendererStats } from './core/Trajectory3DRenderer'
-export { DroneRenderer, DroneRenderConfig } from './renderers/DroneRenderer'
-export { 
-  TrajectoryRenderer, 
-  TrajectoryRenderConfig, 
-  TrajectoryPoint 
-} from './renderers/TrajectoryRenderer'
-export { AirspaceRenderer, AirspaceRenderConfig } from './renderers/AirspaceRenderer'
+export { SceneManager } from './core/SceneManager'
+export type { SceneManagerConfig } from './core/SceneManager'
+export { Trajectory3DRenderer } from './core/Trajectory3DRenderer'
+export type { RendererConfig, RendererStats } from './core/Trajectory3DRenderer'
+export { DroneRenderer } from './renderers/DroneRenderer'
+export type { DroneRenderConfig } from './renderers/DroneRenderer'
+export { TrajectoryRenderer } from './renderers/TrajectoryRenderer'
+export type { TrajectoryRenderConfig, TrajectoryPoint } from './renderers/TrajectoryRenderer'
+export { AirspaceRenderer } from './renderers/AirspaceRenderer'
+export type { AirspaceRenderConfig } from './renderers/AirspaceRenderer'

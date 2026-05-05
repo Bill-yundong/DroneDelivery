@@ -3,7 +3,16 @@
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { PluginProvider, PlatformType, DroneStatusWidget, ConflictAlertWidget } from '@/modules/plugin-system'
-import { Drone, DroneState, ConflictInfo, FlightLogEntry } from '@/types'
+import {
+  Drone,
+  DroneState,
+  ConflictInfo,
+  FlightLogEntry,
+  DroneStatus,
+  ConflictType,
+  ConflictSeverity,
+  ConflictStatus,
+} from '@/types'
 
 const ThreeDScene = dynamic(() => import('@/components/ThreeDScene'), {
   ssr: false,
@@ -40,14 +49,14 @@ const mockDroneStates: Record<string, DroneState> = {
   'drone-001': {
     droneId: 'drone-001',
     position: {
-      latitude: 39.9042,
-      longitude: 116.4074,
-      altitude: 120,
+      lat: 39.9042,
+      lng: 116.4074,
+      alt: 120,
     },
     velocity: { x: 8, y: 2, z: 0 },
     heading: 45,
     batteryLevel: 85,
-    status: 'flying',
+    status: DroneStatus.CRUISING,
     currentWaypoint: 3,
     totalWaypoints: 8,
     estimatedArrival: Date.now() + 1800000,
@@ -56,14 +65,14 @@ const mockDroneStates: Record<string, DroneState> = {
   'drone-002': {
     droneId: 'drone-002',
     position: {
-      latitude: 39.9052,
-      longitude: 116.4084,
-      altitude: 0,
+      lat: 39.9052,
+      lng: 116.4084,
+      alt: 0,
     },
     velocity: { x: 0, y: 0, z: 0 },
     heading: 0,
     batteryLevel: 100,
-    status: 'idle',
+    status: DroneStatus.IDLE,
     currentWaypoint: 0,
     totalWaypoints: 0,
     estimatedArrival: undefined,
@@ -72,14 +81,14 @@ const mockDroneStates: Record<string, DroneState> = {
   'drone-003': {
     droneId: 'drone-003',
     position: {
-      latitude: 39.9032,
-      longitude: 116.4064,
-      altitude: 95,
+      lat: 39.9032,
+      lng: 116.4064,
+      alt: 95,
     },
     velocity: { x: 6, y: -1, z: -2 },
     heading: 300,
     batteryLevel: 45,
-    status: 'landing',
+    status: DroneStatus.LANDING,
     currentWaypoint: 5,
     totalWaypoints: 6,
     estimatedArrival: Date.now() + 300000,
@@ -90,18 +99,17 @@ const mockDroneStates: Record<string, DroneState> = {
 const mockConflicts: ConflictInfo[] = [
   {
     id: 'conflict-001',
-    type: 'drone-drone',
-    severity: 'high',
-    involvedDrones: ['drone-001', 'drone-003'],
-    distance: 85,
-    altitudeDifference: 25,
-    estimatedTimeToCollision: 12,
-    position: { latitude: 39.904, longitude: 116.407, altitude: 110 },
-    avoidanceSuggestions: [
-      { droneId: 'drone-001', action: 'climb', value: 50 },
-      { droneId: 'drone-003', action: 'descend', value: 30 },
-    ],
-    timestamp: Date.now() - 10000,
+    type: ConflictType.DRONE_DRONE,
+    severity: ConflictSeverity.HIGH,
+    status: ConflictStatus.DETECTED,
+    primaryDrone: 'drone-001',
+    secondaryDrone: 'drone-003',
+    estimatedTimeToConflict: 12,
+    distanceAtClosestPoint: 85,
+    closestPointPosition: { lat: 39.904, lng: 116.407, alt: 110 },
+    primaryVelocity: { x: 8, y: 0, z: 2 },
+    secondaryVelocity: { x: 6, y: -1, z: -2 },
+    detectedAt: Date.now() - 10000,
   },
 ]
 
