@@ -1,17 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import * as THREE from 'three'
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { Trajectory3DRenderer } from '@/modules/3d-renderer'
 import { CoordinateConverter } from '@/modules/3d-renderer/utils/coordinateConverter'
+import { TrajectoryPoint } from '@/modules/3d-renderer/renderers/TrajectoryRenderer'
 import {
   Drone,
   DroneState,
-  Waypoint,
   AirspaceZone,
   NoFlyZone,
+  DroneStatus,
 } from '@/types'
+
+const centerLatLng = { lat: 39.9042, lng: 116.4074, alt: 0 }
 
 const mockDrones: Drone[] = [
   {
@@ -40,84 +41,85 @@ const mockDrones: Drone[] = [
   },
 ]
 
-const centerLatLng = { latitude: 39.9042, longitude: 116.4074, altitude: 0 }
+const createMockDroneState = (
+  droneId: string,
+  lat: number,
+  lng: number,
+  alt: number,
+  status: DroneStatus,
+  batteryLevel: number
+): DroneState => ({
+  droneId,
+  timestamp: Date.now(),
+  position: { lat, lng, alt },
+  velocity: { x: 5, y: 0, z: 0 },
+  heading: 45,
+  batteryLevel,
+  status,
+})
 
 const mockDroneStates: Record<string, DroneState> = {
-  'drone-001': {
-    droneId: 'drone-001',
-    position: {
-      latitude: 39.9042 + 0.001,
-      longitude: 116.4074 + 0.0015,
-      altitude: 120,
-    },
-    velocity: { x: 8, y: 2, z: 0 },
-    heading: 45,
-    batteryLevel: 85,
-    status: 'flying',
-    currentWaypoint: 3,
-    totalWaypoints: 8,
-    estimatedArrival: Date.now() + 1800000,
-    timestamp: Date.now(),
-  },
-  'drone-002': {
-    droneId: 'drone-002',
-    position: {
-      latitude: 39.9042 - 0.0008,
-      longitude: 116.4074 + 0.001,
-      altitude: 95,
-    },
-    velocity: { x: -5, y: 3, z: -1 },
-    heading: 120,
-    batteryLevel: 62,
-    status: 'landing',
-    currentWaypoint: 5,
-    totalWaypoints: 6,
-    estimatedArrival: Date.now() + 300000,
-    timestamp: Date.now(),
-  },
-  'drone-003': {
-    droneId: 'drone-003',
-    position: {
-      latitude: 39.9042 + 0.0005,
-      longitude: 116.4074 - 0.0012,
-      altitude: 80,
-    },
-    velocity: { x: 6, y: -2, z: 1 },
-    heading: 300,
-    batteryLevel: 78,
-    status: 'flying',
-    currentWaypoint: 2,
-    totalWaypoints: 5,
-    estimatedArrival: Date.now() + 900000,
-    timestamp: Date.now(),
-  },
+  'drone-001': createMockDroneState(
+    'drone-001',
+    39.9042 + 0.001,
+    116.4074 + 0.0015,
+    120,
+    DroneStatus.CRUISING,
+    85
+  ),
+  'drone-002': createMockDroneState(
+    'drone-002',
+    39.9042 - 0.0008,
+    116.4074 + 0.001,
+    95,
+    DroneStatus.LANDING,
+    62
+  ),
+  'drone-003': createMockDroneState(
+    'drone-003',
+    39.9042 + 0.0005,
+    116.4074 - 0.0012,
+    80,
+    DroneStatus.CRUISING,
+    78
+  ),
 }
 
-const mockWaypoints: Record<string, Waypoint[]> = {
+const createTrajectoryPoint = (
+  lat: number,
+  lng: number,
+  alt: number,
+  isWaypoint: boolean = true
+): TrajectoryPoint => ({
+  position: { lat, lng, alt },
+  isWaypoint,
+})
+
+const mockTrajectories: Record<string, TrajectoryPoint[]> = {
   'drone-001': [
-    { index: 0, latitude: 39.9042, longitude: 116.4074, altitude: 0 },
-    { index: 1, latitude: 39.9044, longitude: 116.4076, altitude: 100 },
-    { index: 2, latitude: 39.9048, longitude: 116.4080, altitude: 100 },
-    { index: 3, latitude: 39.9052, longitude: 116.4089, altitude: 100 },
-    { index: 4, latitude: 39.9055, longitude: 116.4095, altitude: 100 },
-    { index: 5, latitude: 39.9058, longitude: 116.4100, altitude: 80 },
-    { index: 6, latitude: 39.9060, longitude: 116.4105, altitude: 50 },
-    { index: 7, latitude: 39.9062, longitude: 116.4110, altitude: 0 },
+    createTrajectoryPoint(39.9042, 116.4074, 0),
+    createTrajectoryPoint(39.9044, 116.4076, 100),
+    createTrajectoryPoint(39.9048, 116.4080, 100),
+    createTrajectoryPoint(39.9052, 116.4089, 100),
+    createTrajectoryPoint(39.9055, 116.4095, 100),
+    createTrajectoryPoint(39.9058, 116.4100, 80),
+    createTrajectoryPoint(39.9060, 116.4105, 50),
+    createTrajectoryPoint(39.9062, 116.4110, 0),
   ],
   'drone-002': [
-    { index: 0, latitude: 39.9042, longitude: 116.4074, altitude: 0 },
-    { index: 1, latitude: 39.9038, longitude: 116.4070, altitude: 100 },
-    { index: 2, latitude: 39.9035, longitude: 116.4065, altitude: 100 },
-    { index: 3, latitude: 39.9030, longitude: 116.4060, altitude: 100 },
-    { index: 4, latitude: 39.9028, longitude: 116.4055, altitude: 80 },
-    { index: 5, latitude: 39.9025, longitude: 116.4050, altitude: 0 },
+    createTrajectoryPoint(39.9042, 116.4074, 0),
+    createTrajectoryPoint(39.9038, 116.4070, 100),
+    createTrajectoryPoint(39.9035, 116.4065, 100),
+    createTrajectoryPoint(39.9030, 116.4060, 100),
+    createTrajectoryPoint(39.9028, 116.4055, 80),
+    createTrajectoryPoint(39.9025, 116.4050, 0),
   ],
   'drone-003': [
-    { index: 0, latitude: 39.9042, longitude: 116.4074, altitude: 0 },
-    { index: 1, latitude: 39.9045, longitude: 116.4068, altitude: 80 },
-    { index: 2, latitude: 39.9048, longitude: 116.4062, altitude: 80 },
-    { index: 3, latitude: 39.9050, longitude: 116.4058, altitude: 80 },
-    { index: 4, latitude: 39.9052, longitude: 116.4052, altitude: 0 },
+    createTrajectoryPoint(39.9042, 116.4074, 0),
+    createTrajectoryPoint(39.9045, 116.4068, 80),
+    createTrajectoryPoint(39.9048, 116.4062, 80),
+    createTrajectoryPoint(39.9050, 116.4058, 80),
+    createTrajectoryPoint(39.9052, 116.4052, 0),
   ],
 }
 
@@ -129,8 +131,8 @@ const mockAirspaceZones: AirspaceZone[] = [
     geometry: {
       type: 'corridor',
       centerLine: [
-        { latitude: 39.903, longitude: 116.406 },
-        { latitude: 39.907, longitude: 116.412 },
+        { lat: 39.903, lng: 116.406 },
+        { lat: 39.907, lng: 116.412 },
       ],
       width: 200,
       minAltitude: 50,
@@ -148,8 +150,8 @@ const mockAirspaceZones: AirspaceZone[] = [
     geometry: {
       type: 'corridor',
       centerLine: [
-        { latitude: 39.905, longitude: 116.405 },
-        { latitude: 39.902, longitude: 116.404 },
+        { lat: 39.905, lng: 116.405 },
+        { lat: 39.902, lng: 116.404 },
       ],
       width: 200,
       minAltitude: 50,
@@ -169,7 +171,7 @@ const mockNoFlyZones: NoFlyZone[] = [
     reason: 'airport',
     geometry: {
       type: 'circle',
-      center: { latitude: 39.908, longitude: 116.415 },
+      center: { lat: 39.908, lng: 116.415 },
       radius: 1000,
       minAltitude: 0,
       maxAltitude: 500,
@@ -187,10 +189,10 @@ const mockNoFlyZones: NoFlyZone[] = [
     geometry: {
       type: 'polygon',
       coordinates: [
-        { latitude: 39.901, longitude: 116.403 },
-        { latitude: 39.901, longitude: 116.405 },
-        { latitude: 39.903, longitude: 116.405 },
-        { latitude: 39.903, longitude: 116.403 },
+        { lat: 39.901, lng: 116.403 },
+        { lat: 39.901, lng: 116.405 },
+        { lat: 39.903, lng: 116.405 },
+        { lat: 39.903, lng: 116.403 },
       ],
       minAltitude: 0,
       maxAltitude: 200,
@@ -218,109 +220,121 @@ export default function ThreeDScene() {
   useEffect(() => {
     if (!containerRef.current) return
 
-    const coordinateConverter = new CoordinateConverter({
-      centerLatitude: centerLatLng.latitude,
-      centerLongitude: centerLatLng.longitude,
-      scale: 50000,
-    })
+    try {
+      const coordinateConverter = new CoordinateConverter({
+        centerLatitude: centerLatLng.lat,
+        centerLongitude: centerLatLng.lng,
+        scale: 50000,
+      })
 
-    const renderer = new Trajectory3DRenderer({
-      container: containerRef.current,
-      coordinateConverter,
-      showGrid: true,
-      showAxes: true,
-      enableControls: true,
-    })
+      const renderer = new Trajectory3DRenderer({
+        container: containerRef.current,
+        coordinateConverter,
+        showGrid: true,
+        showAxes: true,
+        enableControls: true,
+      })
 
-    rendererRef.current = renderer
-    setLoading(false)
+      rendererRef.current = renderer
+      setLoading(false)
 
-    renderer.updateDrones(
-      mockDrones,
-      Object.fromEntries(
-        mockDrones.map((d) => [d.id, mockDroneStates[d.id]!])
+      renderer.updateDrones(
+        mockDrones,
+        Object.fromEntries(
+          mockDrones.map((d) => [d.id, mockDroneStates[d.id]!])
+        )
       )
-    )
 
-    mockDrones.forEach((drone) => {
-      const waypoints = mockWaypoints[drone.id]
-      if (waypoints && waypoints.length > 1) {
-        renderer.addTrajectory(drone.id, waypoints)
-      }
-    })
-
-    mockAirspaceZones.forEach((zone) => {
-      renderer.addAirspaceZone(zone)
-    })
-
-    mockNoFlyZones.forEach((zone) => {
-      renderer.addNoFlyZone(zone)
-    })
-
-    let lastTime = performance.now()
-    let frameCount = 0
-    let fpsTimer = 0
-
-    const animate = (time: number) => {
-      animationRef.current = requestAnimationFrame(animate)
-
-      const delta = time - lastTime
-      lastTime = time
-
-      frameCount++
-      fpsTimer += delta
-      if (fpsTimer >= 1000) {
-        setStats((prev) => ({
-          ...prev,
-          fps: Math.round((frameCount * 1000) / fpsTimer),
-        }))
-        frameCount = 0
-        fpsTimer = 0
-      }
-
-      const states: Record<string, DroneState> = {}
       mockDrones.forEach((drone) => {
-        const state = mockDroneStates[drone.id]
-        if (state) {
-          const timeOffset = Math.sin(time * 0.0003 + parseInt(drone.id.split('-')[1]))
-          states[drone.id] = {
-            ...state,
-            position: {
-              ...state.position,
-              latitude: state.position.latitude + timeOffset * 0.0002,
-              longitude: state.position.longitude + timeOffset * 0.0001,
-            },
-            batteryLevel: Math.max(0, state.batteryLevel - time * 0.00001),
-          }
+        const trajectory = mockTrajectories[drone.id]
+        if (trajectory && trajectory.length > 1) {
+          renderer.addTrajectory(drone.id, trajectory)
         }
       })
 
-      renderer.updateDrones(mockDrones, states)
-      renderer.render()
-    }
+      mockAirspaceZones.forEach((zone) => {
+        renderer.addAirspaceZone(zone)
+      })
 
-    animationRef.current = requestAnimationFrame(animate)
+      mockNoFlyZones.forEach((zone) => {
+        renderer.addNoFlyZone(zone)
+      })
 
-    const activeCount = Object.values(mockDroneStates).filter(
-      (s) => s.status === 'flying' || s.status === 'landing' || s.status === 'takeoff'
-    ).length
-    setStats((prev) => ({ ...prev, droneCount: mockDrones.length, activeFlights: activeCount }))
+      let lastTime = performance.now()
+      let frameCount = 0
+      let fpsTimer = 0
 
-    const handleResize = () => {
-      if (rendererRef.current) {
-        rendererRef.current.resize()
+      const animate = (time: number) => {
+        animationRef.current = requestAnimationFrame(animate)
+
+        const delta = time - lastTime
+        lastTime = time
+
+        frameCount++
+        fpsTimer += delta
+        if (fpsTimer >= 1000) {
+          setStats((prev) => ({
+            ...prev,
+            fps: Math.round((frameCount * 1000) / fpsTimer),
+          }))
+          frameCount = 0
+          fpsTimer = 0
+        }
+
+        const states: Record<string, DroneState> = {}
+        mockDrones.forEach((drone) => {
+          const state = mockDroneStates[drone.id]
+          if (state) {
+            const timeOffset = Math.sin(time * 0.0003 + parseInt(drone.id.split('-')[1]))
+            states[drone.id] = {
+              ...state,
+              position: {
+                ...state.position,
+                lat: state.position.lat + timeOffset * 0.0002,
+                lng: state.position.lng + timeOffset * 0.0001,
+              },
+              batteryLevel: Math.max(0, state.batteryLevel - time * 0.00001),
+            }
+          }
+        })
+
+        renderer.updateDrones(mockDrones, states)
+        renderer.render()
       }
-    }
-    window.addEventListener('resize', handleResize)
 
-    return () => {
-      window.removeEventListener('resize', handleResize)
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current)
+      animationRef.current = requestAnimationFrame(animate)
+
+      const activeCount = Object.values(mockDroneStates).filter(
+        (s) =>
+          s.status === DroneStatus.CRUISING ||
+          s.status === DroneStatus.LANDING ||
+          s.status === DroneStatus.TAKEOFF
+      ).length
+      setStats((prev) => ({
+        ...prev,
+        droneCount: mockDrones.length,
+        activeFlights: activeCount,
+      }))
+
+      const handleResize = () => {
+        if (rendererRef.current) {
+          rendererRef.current.resize()
+        }
       }
-      if (rendererRef.current) {
-        rendererRef.current.dispose()
+      window.addEventListener('resize', handleResize)
+
+      return () => {
+        window.removeEventListener('resize', handleResize)
+        if (animationRef.current) {
+          cancelAnimationFrame(animationRef.current)
+        }
+        if (rendererRef.current) {
+          rendererRef.current.dispose()
+        }
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      setLoading(false)
     }
   }, [])
 

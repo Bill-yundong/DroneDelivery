@@ -31,30 +31,36 @@ export interface DroneState {
   timestamp: number
   position: LatLngAlt
   velocity: Vector3D
-  acceleration: Vector3D
-  orientation: EulerAngles
-  attitude: Quaternion
-  altitude: number
-  speed: number
   heading: number
   batteryLevel: number
-  signalStrength: number
   status: DroneStatus
-  isAutonomous: boolean
+  acceleration?: Vector3D
+  orientation?: EulerAngles
+  attitude?: Quaternion
+  altitude?: number
+  speed?: number
+  signalStrength?: number
+  isAutonomous?: boolean
+  currentWaypoint?: number
+  totalWaypoints?: number
+  estimatedArrival?: number
 }
 
 export interface Drone {
   id: string
   name: string
-  type: DroneType
-  capability: DroneCapability
-  currentState: DroneState
   model: string
-  manufacturer: string
-  registrationNumber: string
-  homeBase: LatLngAlt
-  lastUpdate: number
-  healthStatus: DroneHealth
+  type?: DroneType
+  capability?: DroneCapability
+  currentState?: DroneState
+  manufacturer?: string
+  registrationNumber?: string
+  homeBase?: LatLngAlt
+  lastUpdate?: number
+  healthStatus?: DroneHealth
+  maxPayload?: number
+  maxFlightTime?: number
+  maxSpeed?: number
 }
 
 export interface DroneHealth {

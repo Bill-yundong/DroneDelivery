@@ -226,8 +226,33 @@ export class Trajectory3DRenderer {
     this.sceneManager.setBackground(color)
   }
 
-  public resize(width: number, height: number): void {
-    this.sceneManager.resize(width, height)
+  public updateDrones(drones: Drone[], states: Record<string, DroneState>): void {
+    drones.forEach((drone) => {
+      if (!this.droneRenderers.has(drone.id)) {
+        this.addDrone(drone)
+      }
+      const state = states[drone.id]
+      if (state) {
+        this.updateDroneState(drone.id, state)
+      }
+    })
+  }
+
+  public resize(width?: number, height?: number): void {
+    if (width !== undefined && height !== undefined) {
+      this.sceneManager.resize(width, height)
+    } else {
+      const canvas = this.sceneManager.renderer.domElement
+      const parent = canvas.parentElement
+      if (parent) {
+        this.sceneManager.resize(parent.clientWidth, parent.clientHeight)
+      }
+    }
+  }
+
+  public render(): void {
+    // SceneManager 已自动通过 requestAnimationFrame 渲染
+    // 此方法为兼容保留
   }
 
   public getCanvas(): HTMLCanvasElement {

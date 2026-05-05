@@ -220,8 +220,10 @@ export class DroneRenderer {
     )
     
     this.droneGroup.rotation.z = -state.heading * (Math.PI / 180)
-    this.droneGroup.rotation.x = state.orientation.pitch * (Math.PI / 180)
-    this.droneGroup.rotation.y = state.orientation.roll * (Math.PI / 180)
+    if (state.orientation) {
+      this.droneGroup.rotation.x = (state.orientation.pitch || 0) * (Math.PI / 180)
+      this.droneGroup.rotation.y = (state.orientation.roll || 0) * (Math.PI / 180)
+    }
     
     if (this.config.showTrail && this.trailLine) {
       const trailPos = new THREE.Vector3(
